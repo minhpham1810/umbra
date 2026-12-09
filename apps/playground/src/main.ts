@@ -151,7 +151,7 @@ async function play3d() {
       renderer.render(view!.scene, view!.camera);
     },
     onOutcome: (outcome, run) => {
-      status.textContent = "You reached the goal. Press R to restart, or S to save the replay.";
+      status.textContent = `${outcome === "win" ? "You reached the goal." : "You fell."} Press R to restart, or S to save the replay.`;
       showEnd(outcome, run.tick);
     },
   });
