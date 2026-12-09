@@ -14,6 +14,8 @@ import { formatDuration } from "./duration.js";
 
 const TICK_RATE = 60;
 const END_ARM_MS = 300;
+const MOUSE_TURN = 0.25;
+const KEY_TURN = 120;
 
 const canvas = document.querySelector("canvas")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -136,13 +138,28 @@ async function play3d() {
   const playing = "Push the crate to the ledge, climb it, and reach the green goal.";
   status.textContent = playing;
 
+  // Right-drag (the pointer is locked while the button is held) or Q / E turn the camera.
+  // The turn is part of each tick's input, so replays keep it and walking follows it.
+  let yaw = 0, yawOf: GameRun<unknown, unknown> | undefined; // degrees, counter-clockwise seen from above
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  // Pointer lock is a nicety: some embedded browsers refuse it, and dragging works without it.
+  canvas.addEventListener("pointerdown", (e) => { if (e.button === 2) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); });
+  addEventListener("pointerup", (e) => { if (e.button === 2 && document.pointerLockElement === canvas) document.exitPointerLock(); });
+
   return startGame(room, null, {
-    input: () => ({
-      // The camera looks along +z, so screen-right is world -x.
-      x: Number(input.down("KeyA") || input.down("ArrowLeft")) - Number(input.down("KeyD") || input.down("ArrowRight")),
-      z: Number(input.down("KeyW") || input.down("ArrowUp")) - Number(input.down("KeyS") || input.down("ArrowDown")),
-      jump: input.down("Space"),
-    }),
+    input: (run) => {
+      if (yawOf !== run) { yaw = 0; yawOf = run; } // each run starts facing the goal
+      if (input.down("Mouse2") || input.released("Mouse2")) yaw -= input.pointer.dx * MOUSE_TURN; // drag right turns right
+      yaw += (Number(input.down("KeyQ")) - Number(input.down("KeyE"))) * KEY_TURN / TICK_RATE;
+      yaw = ((yaw % 360) + 360) % 360;
+      return {
+        // Relative to the camera: x is toward screen-left, z away from the camera.
+        x: Number(input.down("KeyA") || input.down("ArrowLeft")) - Number(input.down("KeyD") || input.down("ArrowRight")),
+        z: Number(input.down("KeyW") || input.down("ArrowUp")) - Number(input.down("KeyS") || input.down("ArrowDown")),
+        jump: input.down("Space"),
+        yaw: Math.round(yaw * 10) % 3600,
+      };
+    },
     afterTick: () => { input.endTick(); view?.capture(); },
     render(run, alpha) {
       if (viewOf !== run) { view?.dispose(); view = createSceneView(run.world, { background: "#e9eef7" }); viewOf = run; status.textContent = playing; }

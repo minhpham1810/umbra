@@ -119,4 +119,5 @@ resumes as soon as it is allowed.
 
 [the playground](https://minhpham1810.github.io/umbra/playground/) ([source](https://github.com/minhpham1810/umbra/tree/main/apps/playground)) wires all of this up for the engine's examples:
 `pnpm --filter @umbra/playground dev`, then the room (3D), `?game=collect` (2D, with sound)
-and `?game=hop` (2D physics). Press P to print the session's replay.
+and `?game=hop` (2D physics). In the room, right-drag or Q and E turn the camera; the turn
+is part of each tick's input, so replays keep it. Press P to save the session's replay.
