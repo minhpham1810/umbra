@@ -40,6 +40,21 @@ it("draws between the last two ticks", () => {
   view.dispose();
 });
 
+it("aims the camera between the last two ticks' targets", () => {
+  const w = world();
+  const cam = w.spawn(at(0, 0, -10), Camera({ lookAt: { x: 0, y: 0, z: 0 } }));
+  const view = createSceneView(w);
+  view.capture();
+  w.set(cam, Camera, { ...w.get(cam, Camera)!, lookAt: { x: 10, y: 0, z: 0 } });
+  view.capture();
+  const aimedAt = (x: number) => { const c = new THREE.PerspectiveCamera(); c.position.set(0, 0, -10); c.lookAt(x, 0, 0); return c.quaternion; };
+  view.sync(0.25);
+  expect(view.camera.quaternion.angleTo(aimedAt(2.5))).toBeCloseTo(0, 6);
+  view.sync(1);
+  expect(view.camera.quaternion.angleTo(aimedAt(10))).toBeCloseTo(0, 6);
+  view.dispose();
+});
+
 it("rebuilds an object when its components change and removes despawned entities", () => {
   const w = world();
   const e = w.spawn(at(0), Mesh({ geometry: { type: "box", half: { x: 1, y: 1, z: 1 } } }));

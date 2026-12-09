@@ -28,7 +28,7 @@ export interface SceneView {
   readonly scene: THREE.Scene;
   /** The camera to render with: the active Camera entity with the lowest id. */
   readonly camera: THREE.PerspectiveCamera;
-  /** Record transforms after a tick, for smoothing. */
+  /** Record transforms and camera targets after a tick, for smoothing. */
   capture(): void;
   /** Bring the scene up to date and place objects between the last two ticks. */
   sync(alpha?: number): void;
@@ -177,6 +177,28 @@ export function createSceneView(world: World, opts: SceneViewOptions = {}): Scen
     }
   };
 
+  // A camera's lookAt is smoothed like positions: aiming at the latest tick from a position
+  // between ticks makes the view wobble whenever the target moves (e.g. a turning camera).
+  type Point = { x: number; y: number; z: number };
+  const aims = new Map<Entity, [Point, Point]>();
+  const capture = () => {
+    poses.capture();
+    const seen = new Set<Entity>();
+    for (const [e, c] of world.query(Camera)) {
+      if (!c.lookAt) continue;
+      seen.add(e);
+      const latest = { ...c.lookAt };
+      aims.set(e, [aims.get(e)?.[1] ?? latest, latest]);
+    }
+    for (const e of aims.keys()) if (!seen.has(e)) aims.delete(e);
+  };
+  const aimOf = (e: Entity, target: Point, alpha: number): Point => {
+    const ab = aims.get(e);
+    if (!ab) return target;
+    const [a, b] = ab;
+    return { x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha };
+  };
+
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
   const place = (e: Entity, alpha: number) => {
     const ab = poses.between(e);
@@ -194,16 +216,17 @@ export function createSceneView(world: World, opts: SceneViewOptions = {}): Scen
   const view: SceneView = {
     scene,
     get camera() { return camera; },
-    capture: poses.capture,
+    capture,
     sync(alpha = 1) {
       reconcile();
-      for (const e of drawn.keys()) place(e, Math.min(1, Math.max(0, alpha)));
+      const t = Math.min(1, Math.max(0, alpha));
+      for (const e of drawn.keys()) place(e, t);
       camera = fallback;
       for (const [e, c] of world.query(Camera)) {
         if (!c.active) continue;
         const cam = drawn.get(e)?.find((d) => d.kind === "camera")?.object as THREE.PerspectiveCamera | undefined;
         if (!cam) continue;
-        if (c.lookAt) cam.lookAt(c.lookAt.x, c.lookAt.y, c.lookAt.z);
+        if (c.lookAt) { const aim = aimOf(e, c.lookAt, t); cam.lookAt(aim.x, aim.y, aim.z); }
         camera = cam;
         break;
       }
