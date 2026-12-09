@@ -14,12 +14,43 @@
     #help { bottom: 16px; font-size: 13px; color: #4a5160; }
     h1 { margin: 0 0 4px; font-size: 17px; }
     p { margin: 0; }
+
+    #end { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(31, 36, 48, .05); pointer-events: none; animation: end-in .3s ease-out; }
+    #end[hidden] { display: none; }
+    #end.done { --tone: #1c9a52; --glow: rgba(34, 170, 90, .48); }
+    #end.failed { --tone: #c62f2f; --glow: rgba(220, 50, 50, .48); }
+    #end .glow { position: absolute; inset: 0;
+      background: radial-gradient(circle at 0 0, var(--glow), transparent 28%), radial-gradient(circle at 100% 0, var(--glow), transparent 28%),
+        radial-gradient(circle at 0 100%, var(--glow), transparent 28%), radial-gradient(circle at 100% 100%, var(--glow), transparent 28%); }
+    #end .body { position: relative; display: grid; justify-items: center; gap: 10px; }
+    #end .banner { width: 240px; margin-bottom: 6px; padding: 14px 0; border-radius: 14px; text-align: center; color: var(--tone);
+      background: #fff; border: 1px solid rgba(31, 36, 48, .12); }
+    #end .title { font-size: 52px; font-weight: 600; letter-spacing: 3px; line-height: 1.1; }
+    #end .time { font-size: 20px; font-weight: 600; }
+    #end .time:empty { display: none; }
+    #end button { width: 180px; height: 44px; border: none; border-radius: 10px; color: #111; cursor: pointer; pointer-events: auto;
+      font: 800 16px system-ui, sans-serif; letter-spacing: 1px; }
+    #end button:hover { filter: brightness(.94); }
+    #end button:focus-visible { outline: 2px solid #1f2430; outline-offset: 2px; }
+    #restart { background: #3cc46b; }
+    #save { background: #f5d33b; }
+    @keyframes end-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #end { animation: none; } }
   </style>
 </head>
 <body>
   <canvas aria-label="Example game, drawn by umbra-engine"></canvas>
   <section id="hud" class="card"><h1>Room · umbra-engine example</h1><p id="status" role="status" aria-live="polite">Loading…</p></section>
-  <section id="help" class="card"><p>W A S D or arrows move · Space jumps · R restarts · P saves a replay to the console</p></section>
+  <section id="help" class="card"><p>W A S D or arrows move · Space jumps · R restarts · P saves the replay</p></section>
+  <section id="end" hidden>
+    <div class="glow"></div>
+    <div class="body">
+      <div class="banner" aria-hidden="true"><div class="title"></div><div class="time"></div></div>
+      <button id="restart" type="button" aria-keyshortcuts="R">[R]ESTART</button>
+      <button id="save" type="button" aria-keyshortcuts="S">[S]AVE</button>
+    </div>
+  </section>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
