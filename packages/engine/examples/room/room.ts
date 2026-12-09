@@ -66,7 +66,7 @@ const box = (w: World, x: number, y: number, zz: number, hx: number, hy: number,
 
 export const room = defineGame<RoomInput, null>({
   name: "room",
-  version: "1",
+  version: "2", // 2: falling loses, and the camera turns with the input's yaw
   input: RoomInput,
   components: [Goal, Fall, Follow, LastGround],
   plugins: [physics3d({ gravity: { x: 0, y: -GRAVITY, z: 0 }, dt: DT })],
